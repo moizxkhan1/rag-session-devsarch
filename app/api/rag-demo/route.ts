@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { getRagDemoIndex } from "@/lib/rag-demo/cache";
+import { peekRagDemoIndex } from "@/lib/rag-demo/cache";
 import { embedQueryVector, denseSearchWithVector } from "@/lib/rag-demo/index";
 import { hybridSearch, llmRerank } from "@/lib/rag-demo/retrieval";
 import { generateAnswer } from "@/lib/rag-demo/answer";
-import type { EmbeddingMode, RagDemoResponse, RetrievalMode } from "@/lib/rag-demo/types";
+import type { ChunkingMode, EmbeddingMode, RagDemoResponse, RetrievalMode } from "@/lib/rag-demo/types";
 
 export const runtime = "nodejs";
 
@@ -29,6 +29,7 @@ export async function POST(req: Request) {
     const body = (await req.json()) as Partial<{
       query: string;
       embeddingMode: EmbeddingMode;
+      chunkingMode: ChunkingMode;
       k: number;
       generateAnswers: boolean;
     }>;
@@ -37,14 +38,22 @@ export async function POST(req: Request) {
     if (!query) return NextResponse.json({ error: "Missing query" }, { status: 400 });
 
     const embeddingMode: EmbeddingMode = body.embeddingMode === "enriched" ? "enriched" : "plain";
-    const k = Math.min(10, Math.max(1, Number.isFinite(body.k) ? (body.k as number) : 5));
+    const chunkingMode: ChunkingMode = body.chunkingMode === "semantic" ? "semantic" : "section";
+    const k = Math.min(10, Math.max(1, Number.isFinite(body.k) ? (body.k as number) : 1));
     const generateAnswersFlag = Boolean(body.generateAnswers);
 
     const embeddingModel = "text-embedding-3-small";
     const rerankModel = "gpt-4o-mini";
 
     const t0 = nowMs();
-    const { index, status } = await getRagDemoIndex({ embeddingModel });
+    const index = peekRagDemoIndex(chunkingMode);
+    if (!index) {
+      return NextResponse.json(
+        { error: "Index not initialized. Click Init/Reindex for the selected chunking mode." },
+        { status: 409 },
+      );
+    }
+    const status = "warm" as const;
     const tIndex = nowMs();
 
     const qVec = await embedQueryVector({ embeddingModel, query });
@@ -108,6 +117,7 @@ export async function POST(req: Request) {
     const response: RagDemoResponse = {
       query,
       embeddingMode,
+      chunkingMode,
       k,
       index: {
         chunkCount: index.chunks.length,
@@ -134,4 +144,3 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
-

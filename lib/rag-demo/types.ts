@@ -1,5 +1,7 @@
 export type EmbeddingMode = "plain" | "enriched";
 
+export type ChunkingMode = "section" | "semantic";
+
 export type RetrievalMode = "dense" | "hybrid" | "hybrid_rerank";
 
 export type RagChunk = {
@@ -24,6 +26,7 @@ export type RetrievalRun = {
 export type RagDemoResponse = {
   query: string;
   embeddingMode: EmbeddingMode;
+  chunkingMode?: ChunkingMode;
   k: number;
   index: {
     chunkCount: number;
@@ -39,4 +42,3 @@ export type RagDemoResponse = {
   };
   answers?: Partial<Record<RetrievalMode, { text: string; citations: string[] }>>;
 };
-

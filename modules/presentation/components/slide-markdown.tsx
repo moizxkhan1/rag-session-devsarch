@@ -9,9 +9,10 @@ import "katex/dist/katex.min.css";
 
 interface SlideMarkdownProps {
   markdown: string;
+  references?: Record<string, string>;
 }
 
-export function SlideMarkdown({ markdown }: SlideMarkdownProps) {
+export function SlideMarkdown({ markdown, references }: SlideMarkdownProps) {
   return (
     <div className="w-full max-w-none">
       <ReactMarkdown
@@ -48,8 +49,48 @@ export function SlideMarkdown({ markdown }: SlideMarkdownProps) {
               {children}
             </li>
           ),
+          a: ({ href, children }) => {
+            const resolvedHref = href?.startsWith("ref:") ? references?.[href.slice(4)] ?? href : href;
+            return (
+              <a
+                href={resolvedHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-blue-400 hover:text-blue-300 underline underline-offset-4"
+              >
+                {children}
+              </a>
+            );
+          },
           strong: ({ children }) => (
             <strong className="font-black text-white">{children}</strong>
+          ),
+          table: ({ children }) => (
+            <div className="w-full overflow-x-auto my-8 rounded-xl border border-white/10 bg-white/5 backdrop-blur-md">
+              <table className="w-full text-left border-collapse">
+                {children}
+              </table>
+            </div>
+          ),
+          thead: ({ children }) => (
+            <thead className="bg-white/10 text-zinc-400 uppercase text-[10px] font-black tracking-widest border-b border-white/10">
+              {children}
+            </thead>
+          ),
+          th: ({ children }) => (
+            <th className="px-6 py-4 font-black">
+              {children}
+            </th>
+          ),
+          td: ({ children }) => (
+            <td className="px-6 py-4 text-sm text-zinc-300 border-b border-white/5 last:border-b-0">
+              {children}
+            </td>
+          ),
+          tr: ({ children }) => (
+            <tr className="hover:bg-white/5 transition-colors">
+              {children}
+            </tr>
           ),
         }}
       >

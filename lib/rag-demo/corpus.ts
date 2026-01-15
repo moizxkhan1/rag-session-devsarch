@@ -67,33 +67,43 @@ function paragraphChunks(text: string, maxChars: number) {
   return chunks;
 }
 
-export async function loadRagDemoChunks(): Promise<RagChunk[]> {
-  const raw = await fs.readFile(CORPUS_PATH, "utf8");
+export type SectionBlock = { docTitle: string; sectionTitle: string; text: string };
 
-  const docs = splitByHeading(raw, /^##\s+DOC:\s+(.+?)\s*$/);
-  const allChunks: RagChunk[] = [];
+export async function loadRagDemoCorpusMarkdown(): Promise<string> {
+  return fs.readFile(CORPUS_PATH, "utf8");
+}
+
+export function parseSectionBlocks(markdown: string): SectionBlock[] {
+  const docs = splitByHeading(markdown, /^##\s+DOC:\s+(.+?)\s*$/);
+  const blocks: SectionBlock[] = [];
 
   for (const doc of docs) {
     const sections = splitByHeading(doc.body, /^###\s+(.+?)\s*$/);
     if (sections.length === 0) {
-      sections.push({ title: "Untitled", body: doc.body });
+      blocks.push({ docTitle: doc.title, sectionTitle: "Untitled", text: doc.body.trim() });
+      continue;
     }
-
     for (const section of sections) {
-      const baseId = `${slugify(doc.title)}__${slugify(section.title)}`;
-      const parts = paragraphChunks(section.body, 900);
-      for (let i = 0; i < parts.length; i++) {
-        const id = `${baseId}__${i + 1}`;
-        allChunks.push({
-          id,
-          docTitle: doc.title,
-          sectionTitle: section.title,
-          text: parts[i],
-        });
-      }
+      blocks.push({ docTitle: doc.title, sectionTitle: section.title, text: section.body.trim() });
     }
   }
 
-  return allChunks;
+  return blocks;
 }
 
+export function sectionChunkBlocks(blocks: SectionBlock[]): RagChunk[] {
+  const allChunks: RagChunk[] = [];
+  for (const block of blocks) {
+    const baseId = `${slugify(block.docTitle)}__${slugify(block.sectionTitle)}`;
+    const parts = paragraphChunks(block.text, 900);
+    for (let i = 0; i < parts.length; i++) {
+      allChunks.push({
+        id: `${baseId}__${i + 1}`,
+        docTitle: block.docTitle,
+        sectionTitle: block.sectionTitle,
+        text: parts[i],
+      });
+    }
+  }
+  return allChunks;
+}

@@ -2,18 +2,20 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Search, Zap, Brain, Clock, Layers, ArrowRight, Home, Info, CheckCircle2 } from "lucide-react";
-import type { EmbeddingMode, RagDemoResponse, RetrievalMode } from "@/lib/rag-demo/types";
+import { Search, Zap, Brain, Clock, Layers, ArrowRight, Home, Info, CheckCircle2, FileText } from "lucide-react";
+import type { ChunkingMode, EmbeddingMode, RagDemoResponse, RetrievalMode } from "@/lib/rag-demo/types";
 
 const exampleQueries = [
   "What does E0217 mean and how do I fix it?",
   "Where is the payment reconciliation endpoint?",
+  "Customers ask for the 'payments reconcile endpoint' - what's the exact path?",
   "How much parental leave do non-primary caregivers get?",
-  "My SSO is broken and users are stuck in a login loop — what should I check?",
+  "My SSO is broken and users are stuck in a login loop - what should I check?",
   "What did we change about PHOENIX_RETRY_MAX after the incident?",
   "What does RAG_HYBRID_RRF_K do?",
   "Is PTO the same thing as vacation?",
   "What is Mercury, and how is it different from Phoenix?",
+  "What is Phoenix? (Gateway vs mythical bird)",
 ];
 
 function hashToColorClass(id: string) {
@@ -43,11 +45,17 @@ function formatScore(score: number) {
 
 export default function DemoPage() {
   const [query, setQuery] = useState(exampleQueries[0]);
+  const [chunkingMode, setChunkingMode] = useState<ChunkingMode>("section");
   const [embeddingMode, setEmbeddingMode] = useState<EmbeddingMode>("plain");
-  const [k, setK] = useState(5);
+  const [k, setK] = useState(1);
   const [generateAnswers, setGenerateAnswers] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [initLoading, setInitLoading] = useState(false);
+  const [initError, setInitError] = useState<string | null>(null);
+  const [initInfo, setInitInfo] = useState<null | { chunkingMode: ChunkingMode; chunkCount: number; embeddingModel: string }>(
+    null,
+  );
   const [data, setData] = useState<RagDemoResponse | null>(null);
 
   const idToColor = useMemo(() => {
@@ -68,7 +76,7 @@ export default function DemoPage() {
       const res = await fetch("/api/rag-demo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query, embeddingMode, k, generateAnswers }),
+        body: JSON.stringify({ query, chunkingMode, embeddingMode, k, generateAnswers }),
       });
       const json = (await res.json()) as RagDemoResponse | { error: string };
       if (!res.ok) throw new Error("error" in json ? json.error : "Request failed");
@@ -77,6 +85,30 @@ export default function DemoPage() {
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function initIndex() {
+    setInitLoading(true);
+    setInitError(null);
+    try {
+      const res = await fetch("/api/rag-demo/init", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chunkingMode }),
+      });
+      const json = (await res.json()) as
+        | { chunkingMode: ChunkingMode; chunkCount: number; embeddingModel: string; status: string }
+        | { error: string };
+      if (!res.ok) throw new Error("error" in json ? json.error : "Init failed");
+      if ("chunkCount" in json) {
+        setInitInfo({ chunkingMode: json.chunkingMode, chunkCount: json.chunkCount, embeddingModel: json.embeddingModel });
+      }
+      setData(null);
+    } catch (e) {
+      setInitError(e instanceof Error ? e.message : "Unknown error");
+    } finally {
+      setInitLoading(false);
     }
   }
 
@@ -96,13 +128,19 @@ export default function DemoPage() {
             <h1 className="text-3xl font-black tracking-tight bg-clip-text text-transparent bg-gradient-to-br from-white via-zinc-200 to-zinc-500">
               RAG Retrieval Comparison
             </h1>
-            <Link className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-zinc-500 hover:text-white transition-colors px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 backdrop-blur-md group" href="/">
-              <Home size={14} className="group-hover:-translate-y-0.5 transition-transform" />
-              Home
-            </Link>
+            <div className="flex items-center gap-3">
+              <Link className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-zinc-500 hover:text-white transition-colors px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 backdrop-blur-md group" href="/corpus">
+                <FileText size={14} className="group-hover:-translate-y-0.5 transition-transform" />
+                View Corpus
+              </Link>
+              <Link className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-zinc-500 hover:text-white transition-colors px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 backdrop-blur-md group" href="/">
+                <Home size={14} className="group-hover:-translate-y-0.5 transition-transform" />
+                Home
+              </Link>
+            </div>
           </div>
           <p className="text-sm font-medium text-zinc-400 max-w-2xl">
-            Analyze retrieval performance across different strategies. Compare Dense, Hybrid, and LLM Reranking outputs in real-time.
+            Pick a chunking mode, click Init/Reindex, then compare Dense vs Hybrid vs Rerank (and plain vs context-enriched embeddings).
           </p>
         </header>
 
@@ -137,11 +175,53 @@ export default function DemoPage() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-6 pt-2 md:flex-row md:items-end md:justify-between border-t border-white/5 mt-2">
-              <div className="flex flex-wrap gap-6">
-                <div className="flex flex-col gap-2">
-                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">Embeddings</span>
-                  <div className="flex gap-2 p-1 rounded-xl bg-black/40 border border-white/5">
+            <div className="flex flex-col gap-6 pt-4 border-t border-white/5 mt-2">
+              <div className="flex flex-wrap items-start gap-x-10 gap-y-6">
+                <div className="flex flex-col gap-2.5">
+                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 px-1">Chunking</span>
+                  <div className="flex items-center gap-3">
+                    <div className="flex gap-1.5 p-1 rounded-xl bg-black/40 border border-white/5 h-11 items-center">
+                      <button
+                        onClick={() => setChunkingMode("section")}
+                        className={`h-9 rounded-lg px-4 text-xs font-bold transition-all ${
+                          chunkingMode === "section"
+                            ? "bg-white/10 text-white shadow-lg"
+                            : "text-zinc-500 hover:text-zinc-300"
+                        }`}
+                      >
+                        Section
+                      </button>
+                      <button
+                        onClick={() => setChunkingMode("semantic")}
+                        className={`h-9 rounded-lg px-4 text-xs font-bold transition-all ${
+                          chunkingMode === "semantic"
+                            ? "bg-white/10 text-white shadow-lg"
+                            : "text-zinc-500 hover:text-zinc-300"
+                        }`}
+                      >
+                        Semantic
+                      </button>
+                    </div>
+                    <button
+                      onClick={initIndex}
+                      disabled={initLoading}
+                      className="h-11 rounded-xl border border-blue-500/20 bg-blue-500/5 px-5 text-[10px] font-black uppercase tracking-widest text-blue-400 hover:bg-blue-500/10 transition-all disabled:opacity-40 flex items-center justify-center gap-2 min-w-[120px]"
+                    >
+                      {initLoading ? (
+                        <>
+                          <div className="h-3 w-3 animate-spin rounded-full border-2 border-blue-400/30 border-t-blue-400" />
+                          <span>Initializing…</span>
+                        </>
+                      ) : (
+                        "Init/Reindex"
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2.5">
+                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 px-1">Embeddings</span>
+                  <div className="flex gap-1.5 p-1 rounded-xl bg-black/40 border border-white/5 h-11 items-center">
                     <button
                       onClick={() => setEmbeddingMode("plain")}
                       className={`h-9 rounded-lg px-4 text-xs font-bold transition-all ${
@@ -165,41 +245,54 @@ export default function DemoPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-2">
-                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">Top-K</span>
+                <div className="flex flex-col gap-2.5">
+                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 px-1">Top-K</span>
                   <input
                     type="number"
                     min={1}
                     max={10}
                     value={k}
-                    onChange={(e) => setK(Math.max(1, Math.min(10, Number(e.target.value) || 5)))}
-                    className="h-11 w-20 rounded-xl border border-white/5 bg-black/40 px-4 text-sm text-white outline-none focus:ring-1 focus:ring-white/20 transition-all"
+                    onChange={(e) => setK(Math.max(1, Math.min(10, Number(e.target.value) || 1)))}
+                    className="h-11 w-20 rounded-xl border border-white/5 bg-black/40 px-4 text-sm text-white outline-none focus:ring-1 focus:ring-white/20 transition-all font-bold"
                   />
                 </div>
 
-                <div className="flex items-center h-full pt-6">
-                  <label className="flex items-center gap-3 cursor-pointer group">
-                    <div className="relative">
-                      <input
-                        type="checkbox"
-                        checked={generateAnswers}
-                        onChange={(e) => setGenerateAnswers(e.target.checked)}
-                        className="peer sr-only"
-                      />
-                      <div className="h-5 w-9 rounded-full bg-white/5 border border-white/10 transition-colors peer-checked:bg-blue-600/50 peer-checked:border-blue-500/50" />
-                      <div className="absolute left-1 top-1 h-3 w-3 rounded-full bg-zinc-500 transition-all peer-checked:left-5 peer-checked:bg-white" />
-                    </div>
-                    <span className="text-xs font-bold uppercase tracking-widest text-zinc-400 group-hover:text-zinc-200 transition-colors">Generate answers</span>
-                  </label>
+                <div className="flex flex-col gap-2.5">
+                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 px-1">Options</span>
+                  <div className="flex items-center h-11">
+                    <label className="flex items-center gap-3 cursor-pointer group">
+                      <div className="relative">
+                        <input
+                          type="checkbox"
+                          checked={generateAnswers}
+                          onChange={(e) => setGenerateAnswers(e.target.checked)}
+                          className="peer sr-only"
+                        />
+                        <div className="h-5 w-9 rounded-full bg-white/5 border border-white/10 transition-colors peer-checked:bg-blue-600/50 peer-checked:border-blue-500/50" />
+                        <div className="absolute left-1 top-1 h-3 w-3 rounded-full bg-zinc-500 transition-all peer-checked:left-5 peer-checked:bg-white" />
+                      </div>
+                      <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-400 group-hover:text-zinc-200 transition-colors">Generate answers</span>
+                    </label>
+                  </div>
                 </div>
               </div>
 
               {data ? (
-                <div className="text-[10px] font-mono tracking-tight text-zinc-500 bg-white/5 px-3 py-2 rounded-lg border border-white/5">
-                  INDEX: <span className="text-zinc-300">{data.index.status}</span> · CHUNKS: <span className="text-zinc-300">{data.index.chunkCount}</span> · MODEL: <span className="text-zinc-300">{data.index.embeddingModel}</span>
+                <div className="w-full text-[10px] font-mono tracking-tight text-zinc-500 bg-white/5 px-4 py-2 rounded-xl border border-white/5">
+                  INDEX: <span className="text-zinc-300">{data.index.status}</span> | CHUNKS:{" "}
+                  <span className="text-zinc-300">{data.index.chunkCount}</span> | MODEL:{" "}
+                  <span className="text-zinc-300">{data.index.embeddingModel}</span>
+                </div>
+              ) : initInfo && initInfo.chunkingMode === chunkingMode ? (
+                <div className="w-full text-[10px] font-mono tracking-tight text-zinc-500 bg-white/5 px-4 py-2 rounded-xl border border-white/5">
+                  READY: <span className="text-zinc-300">{chunkingMode}</span> | CHUNKS:{" "}
+                  <span className="text-zinc-300">{initInfo.chunkCount}</span> | MODEL:{" "}
+                  <span className="text-zinc-300">{initInfo.embeddingModel}</span>
                 </div>
               ) : null}
             </div>
+
+
 
             <div className="flex flex-wrap gap-2 pt-2">
               {exampleQueries.map((q) => (
@@ -215,6 +308,7 @@ export default function DemoPage() {
             </div>
           </div>
           {error ? <div className="mt-4 rounded-xl bg-red-500/10 border border-red-500/20 p-3 text-xs font-medium text-red-400">{error}</div> : null}
+          {initError ? <div className="mt-3 rounded-xl bg-red-500/10 border border-red-500/20 p-3 text-xs font-medium text-red-400">{initError}</div> : null}
         </section>
 
         {data ? (
@@ -340,7 +434,7 @@ export default function DemoPage() {
             </div>
             <h3 className="text-xl font-black text-white mb-2 tracking-tight">Ready to explore</h3>
             <p className="max-w-xs text-sm font-medium text-zinc-500">
-              Enter a query or select an example above to see how different retrieval models perform.
+              Click Init/Reindex for the chosen chunking mode, then run a query to compare retrieval and answers.
             </p>
           </section>
         )}
@@ -353,7 +447,7 @@ export default function DemoPage() {
           </div>
           <div className="flex items-center gap-2 text-[11px] text-zinc-500 bg-white/5 px-4 py-2 rounded-full border border-white/5">
             <Info size={14} className="text-blue-500/50" />
-            <span>Tip: Try keyword-heavy queries like <span className="font-mono text-zinc-300">E0217</span> to see BM25's impact.</span>
+            <span>Tip: Click <span className="font-mono text-zinc-300">Init/Reindex</span> after switching chunking modes.</span>
           </div>
         </footer>
       </div>
