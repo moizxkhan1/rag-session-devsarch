@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { Search, Zap, Brain, Clock, Layers, ArrowRight, Home, Info, CheckCircle2 } from "lucide-react";
 import type { EmbeddingMode, RagDemoResponse, RetrievalMode } from "@/lib/rag-demo/types";
 
 const exampleQueries = [
@@ -19,12 +20,12 @@ function hashToColorClass(id: string) {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
   const palette = [
-    "bg-sky-50 dark:bg-sky-950/40 border-sky-200 dark:border-sky-900",
-    "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900",
-    "bg-violet-50 dark:bg-violet-950/40 border-violet-200 dark:border-violet-900",
-    "bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900",
-    "bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-900",
-    "bg-cyan-50 dark:bg-cyan-950/40 border-cyan-200 dark:border-cyan-900",
+    "bg-blue-500/10 border-blue-500/20 text-blue-200",
+    "bg-emerald-500/10 border-emerald-500/20 text-emerald-200",
+    "bg-violet-500/10 border-violet-500/20 text-violet-200",
+    "bg-amber-500/10 border-amber-500/20 text-amber-200",
+    "bg-rose-500/10 border-rose-500/20 text-rose-200",
+    "bg-cyan-500/10 border-cyan-500/20 text-cyan-200",
   ];
   return palette[h % palette.length];
 }
@@ -82,93 +83,120 @@ export default function DemoPage() {
   const runs = data?.runs;
 
   return (
-    <div className="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-black dark:text-zinc-100">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
-        <header className="flex flex-col gap-2">
+    <div className="min-h-screen bg-[#050505] text-zinc-100 selection:bg-blue-500/30">
+      {/* Background Ambience */}
+      <div className="fixed inset-0 pointer-events-none">
+        <div className="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] bg-blue-900/10 blur-[150px] rounded-full" />
+        <div className="absolute bottom-[-20%] right-[-10%] w-[60%] h-[60%] bg-purple-900/10 blur-[150px] rounded-full" />
+      </div>
+
+      <div className="relative mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 py-12">
+        <header className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight">RAG Retrieval Comparison Demo</h1>
-            <Link className="text-sm text-zinc-600 hover:underline dark:text-zinc-400" href="/">
+            <h1 className="text-3xl font-black tracking-tight bg-clip-text text-transparent bg-gradient-to-br from-white via-zinc-200 to-zinc-500">
+              RAG Retrieval Comparison
+            </h1>
+            <Link className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-zinc-500 hover:text-white transition-colors px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 backdrop-blur-md group" href="/">
+              <Home size={14} className="group-hover:-translate-y-0.5 transition-transform" />
               Home
             </Link>
           </div>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Compare Dense vs Hybrid vs Hybrid+Rerank. Toggle embeddings mode: plain vs context-enriched document embeddings.
+          <p className="text-sm font-medium text-zinc-400 max-w-2xl">
+            Analyze retrieval performance across different strategies. Compare Dense, Hybrid, and LLM Reranking outputs in real-time.
           </p>
         </header>
 
-        <section className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950">
-          <div className="flex flex-col gap-3">
-            <label className="text-sm font-medium">Query</label>
-            <div className="flex flex-col gap-2 md:flex-row">
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="h-11 w-full rounded-xl border border-zinc-200 bg-white px-4 text-sm outline-none focus:ring-2 focus:ring-zinc-300 dark:border-zinc-800 dark:bg-black dark:focus:ring-zinc-700"
-                placeholder="Ask a question…"
-              />
-              <button
-                onClick={run}
-                disabled={loading || query.trim().length === 0}
-                className="h-11 shrink-0 rounded-xl bg-zinc-900 px-4 text-sm font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
-              >
-                {loading ? "Running…" : "Run"}
-              </button>
+        <section className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-xl p-6 shadow-2xl">
+          <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <label className="text-xs font-black uppercase tracking-widest text-zinc-500 px-1">Query</label>
+              <div className="flex flex-col gap-3 md:flex-row">
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  className="h-12 w-full rounded-xl border border-white/10 bg-black/40 px-4 text-sm text-white outline-none focus:ring-2 focus:ring-blue-500/50 transition-all placeholder:text-zinc-600"
+                  placeholder="Enter your question here…"
+                />
+                <button
+                  onClick={run}
+                  disabled={loading || query.trim().length === 0}
+                  className="h-12 shrink-0 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 px-8 text-sm font-bold text-white shadow-[0_0_20px_rgba(37,99,235,0.3)] transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-40 disabled:hover:scale-100 flex items-center justify-center gap-2"
+                >
+                  {loading ? (
+                    <>
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                      <span>Running…</span>
+                    </>
+                  ) : (
+                    <>
+                      <Zap size={16} fill="currentColor" />
+                      <span>Run Comparison</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
-            <div className="flex flex-col gap-3 pt-1 md:flex-row md:items-end md:justify-between">
-              <div className="flex flex-wrap gap-3">
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs text-zinc-600 dark:text-zinc-400">Embeddings</span>
-                  <div className="flex gap-2">
+            <div className="flex flex-col gap-6 pt-2 md:flex-row md:items-end md:justify-between border-t border-white/5 mt-2">
+              <div className="flex flex-wrap gap-6">
+                <div className="flex flex-col gap-2">
+                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">Embeddings</span>
+                  <div className="flex gap-2 p-1 rounded-xl bg-black/40 border border-white/5">
                     <button
                       onClick={() => setEmbeddingMode("plain")}
-                      className={`h-9 rounded-lg px-3 text-sm ${
+                      className={`h-9 rounded-lg px-4 text-xs font-bold transition-all ${
                         embeddingMode === "plain"
-                          ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
-                          : "border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-black"
+                          ? "bg-white/10 text-white shadow-lg"
+                          : "text-zinc-500 hover:text-zinc-300"
                       }`}
                     >
                       Plain
                     </button>
                     <button
                       onClick={() => setEmbeddingMode("enriched")}
-                      className={`h-9 rounded-lg px-3 text-sm ${
+                      className={`h-9 rounded-lg px-4 text-xs font-bold transition-all ${
                         embeddingMode === "enriched"
-                          ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
-                          : "border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-black"
+                          ? "bg-white/10 text-white shadow-lg"
+                          : "text-zinc-500 hover:text-zinc-300"
                       }`}
                     >
-                      Context-enriched
+                      Enriched
                     </button>
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-1">
-                  <span className="text-xs text-zinc-600 dark:text-zinc-400">Top-K</span>
+                <div className="flex flex-col gap-2">
+                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">Top-K</span>
                   <input
                     type="number"
                     min={1}
                     max={10}
                     value={k}
                     onChange={(e) => setK(Math.max(1, Math.min(10, Number(e.target.value) || 5)))}
-                    className="h-9 w-20 rounded-lg border border-zinc-200 bg-white px-3 text-sm outline-none dark:border-zinc-800 dark:bg-black"
+                    className="h-11 w-20 rounded-xl border border-white/5 bg-black/40 px-4 text-sm text-white outline-none focus:ring-1 focus:ring-white/20 transition-all"
                   />
                 </div>
 
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={generateAnswers}
-                    onChange={(e) => setGenerateAnswers(e.target.checked)}
-                    className="h-4 w-4"
-                  />
-                  Generate answers
-                </label>
+                <div className="flex items-center h-full pt-6">
+                  <label className="flex items-center gap-3 cursor-pointer group">
+                    <div className="relative">
+                      <input
+                        type="checkbox"
+                        checked={generateAnswers}
+                        onChange={(e) => setGenerateAnswers(e.target.checked)}
+                        className="peer sr-only"
+                      />
+                      <div className="h-5 w-9 rounded-full bg-white/5 border border-white/10 transition-colors peer-checked:bg-blue-600/50 peer-checked:border-blue-500/50" />
+                      <div className="absolute left-1 top-1 h-3 w-3 rounded-full bg-zinc-500 transition-all peer-checked:left-5 peer-checked:bg-white" />
+                    </div>
+                    <span className="text-xs font-bold uppercase tracking-widest text-zinc-400 group-hover:text-zinc-200 transition-colors">Generate answers</span>
+                  </label>
+                </div>
               </div>
 
               {data ? (
-                <div className="text-xs text-zinc-600 dark:text-zinc-400">
-                  Index: {data.index.status} · Chunks: {data.index.chunkCount} · Model: {data.index.embeddingModel}
+                <div className="text-[10px] font-mono tracking-tight text-zinc-500 bg-white/5 px-3 py-2 rounded-lg border border-white/5">
+                  INDEX: <span className="text-zinc-300">{data.index.status}</span> · CHUNKS: <span className="text-zinc-300">{data.index.chunkCount}</span> · MODEL: <span className="text-zinc-300">{data.index.embeddingModel}</span>
                 </div>
               ) : null}
             </div>
@@ -178,111 +206,158 @@ export default function DemoPage() {
                 <button
                   key={q}
                   onClick={() => setQuery(q)}
-                  className="rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs text-zinc-700 hover:bg-zinc-50 dark:border-zinc-800 dark:bg-black dark:text-zinc-200 dark:hover:bg-zinc-900"
+                  className="group flex items-center gap-2 rounded-lg border border-white/5 bg-white/5 px-3 py-1.5 text-[11px] font-medium text-zinc-400 transition-all hover:bg-white/10 hover:text-zinc-200 hover:border-white/10"
                 >
                   {q}
+                  <ArrowRight size={12} className="opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                 </button>
               ))}
             </div>
           </div>
-          {error ? <div className="mt-3 text-sm text-red-600 dark:text-red-400">{error}</div> : null}
+          {error ? <div className="mt-4 rounded-xl bg-red-500/10 border border-red-500/20 p-3 text-xs font-medium text-red-400">{error}</div> : null}
         </section>
 
         {data ? (
-          <section className="grid gap-4 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 md:grid-cols-2">
-            <div className="flex flex-col gap-2">
-              <div className="text-sm font-medium">Overlap (Top-{data.k})</div>
-              <div className="grid grid-cols-2 gap-2 text-sm">
-                <div className="rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
-                  Dense ∩ Hybrid: <span className="font-semibold">{data.overlap.denseAndHybrid}</span>
-                </div>
-                <div className="rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
-                  Dense ∩ Rerank: <span className="font-semibold">{data.overlap.denseAndRerank}</span>
-                </div>
-                <div className="rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
-                  Hybrid ∩ Rerank: <span className="font-semibold">{data.overlap.hybridAndRerank}</span>
-                </div>
-                <div className="rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
-                  All three: <span className="font-semibold">{data.overlap.allThree}</span>
-                </div>
+          <section className="grid gap-6 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-xl p-6 shadow-2xl md:grid-cols-2">
+            <div className="flex flex-col gap-4">
+              <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-zinc-500">
+                <Layers size={14} />
+                Retrieval Overlap (Top-{data.k})
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  { label: "Dense ∩ Hybrid", val: data.overlap.denseAndHybrid },
+                  { label: "Dense ∩ Rerank", val: data.overlap.denseAndRerank },
+                  { label: "Hybrid ∩ Rerank", val: data.overlap.hybridAndRerank },
+                  { label: "All Three", val: data.overlap.allThree },
+                ].map((item) => (
+                  <div key={item.label} className="flex items-center justify-between rounded-xl border border-white/5 bg-black/20 p-3">
+                    <span className="text-[11px] font-medium text-zinc-400">{item.label}</span>
+                    <span className="text-sm font-black text-white">{item.val}</span>
+                  </div>
+                ))}
               </div>
             </div>
-            <div className="flex flex-col gap-2">
-              <div className="text-sm font-medium">Timings</div>
-              <div className="grid grid-cols-2 gap-2 text-sm">
-                <div className="rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
-                  Index: <span className="font-semibold">{runs?.dense.timingsMs.index ?? 0}ms</span>
-                </div>
-                <div className="rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
-                  Query embed: <span className="font-semibold">{runs?.dense.timingsMs.queryEmbed ?? 0}ms</span>
-                </div>
-                <div className="rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
-                  Dense retrieve: <span className="font-semibold">{runs?.dense.timingsMs.retrieve ?? 0}ms</span>
-                </div>
-                <div className="rounded-xl border border-zinc-200 p-3 dark:border-zinc-800">
-                  Rerank: <span className="font-semibold">{runs?.hybrid_rerank.timingsMs.rerank ?? 0}ms</span>
-                </div>
+            <div className="flex flex-col gap-4">
+              <div className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-zinc-500">
+                <Clock size={14} />
+                Latency Metrics
+              </div>
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                {[
+                  { label: "Index Load", val: runs?.dense.timingsMs.index },
+                  { label: "Query Embed", val: runs?.dense.timingsMs.queryEmbed },
+                  { label: "Dense Search", val: runs?.dense.timingsMs.retrieve },
+                  { label: "LLM Rerank", val: runs?.hybrid_rerank.timingsMs.rerank },
+                ].map((item) => (
+                  <div key={item.label} className="flex items-center justify-between rounded-xl border border-white/5 bg-black/20 p-3">
+                    <span className="text-[11px] font-medium text-zinc-400">{item.label}</span>
+                    <span className="text-sm font-black text-white">{item.val ?? 0}ms</span>
+                  </div>
+                ))}
               </div>
             </div>
           </section>
         ) : null}
 
         {runs ? (
-          <section className="grid gap-4 md:grid-cols-3">
+          <section className="grid gap-6 md:grid-cols-3">
             {(["dense", "hybrid", "hybrid_rerank"] as const).map((mode) => (
               <div
                 key={mode}
-                className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950"
+                className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-white/5 backdrop-blur-xl p-5 shadow-2xl"
               >
-                <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="text-sm font-semibold">
-                    <ModeTitle mode={mode} />
-                  </h2>
-                  <span className="text-xs text-zinc-600 dark:text-zinc-400">Top-{data?.k}</span>
+                <div className="flex items-center justify-between border-b border-white/5 pb-4">
+                  <div className="flex items-center gap-2">
+                    {mode === "dense" && <Layers size={14} className="text-blue-400" />}
+                    {mode === "hybrid" && <Zap size={14} className="text-blue-400" />}
+                    {mode === "hybrid_rerank" && <Brain size={14} className="text-blue-400" />}
+                    <h2 className="text-xs font-black uppercase tracking-widest text-zinc-200">
+                      <ModeTitle mode={mode} />
+                    </h2>
+                  </div>
+                  <span className="text-[10px] font-black text-zinc-500 bg-white/5 px-2 py-0.5 rounded-md border border-white/5">TOP-{data?.k}</span>
                 </div>
 
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-3">
                   {runs[mode].topK.map((r, idx) => (
                     <div
                       key={r.chunk.id}
-                      className={`rounded-xl border p-3 ${idToColor.get(r.chunk.id) ?? "border-zinc-200 dark:border-zinc-800"}`}
+                      className={`group relative rounded-xl border transition-all hover:scale-[1.01] ${
+                        idToColor.get(r.chunk.id) ?? "border-white/5 bg-white/5"
+                      } p-4`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="text-xs text-zinc-600 dark:text-zinc-400">#{idx + 1}</div>
-                        <div className="text-xs font-medium">score: {formatScore(r.score)}</div>
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <div className="flex items-center gap-2">
+                          <span className="flex h-5 w-5 items-center justify-center rounded-md bg-white/10 text-[10px] font-black text-white">
+                            {idx + 1}
+                          </span>
+                          <span className="text-[10px] font-bold uppercase tracking-tight text-zinc-400 group-hover:text-zinc-300">
+                            {r.chunk.docTitle}
+                          </span>
+                        </div>
+                        <div className="text-[10px] font-mono font-bold text-blue-400 bg-blue-400/10 px-1.5 py-0.5 rounded">
+                          {formatScore(r.score)}
+                        </div>
                       </div>
-                      <div className="mt-1 text-xs font-semibold">{r.chunk.docTitle}</div>
-                      <div className="text-xs text-zinc-600 dark:text-zinc-400">{r.chunk.sectionTitle}</div>
-                      <div className="mt-2 text-xs whitespace-pre-wrap text-zinc-800 dark:text-zinc-200">
-                        {r.chunk.text.length > 260 ? `${r.chunk.text.slice(0, 260)}…` : r.chunk.text}
+                      
+                      <div className="text-[11px] font-semibold text-zinc-300 mb-2 leading-tight">
+                        {r.chunk.sectionTitle}
                       </div>
-                      <div className="mt-2 text-[11px] text-zinc-500 dark:text-zinc-400">[{r.chunk.id}]</div>
+                      
+                      <p className="text-[12px] leading-relaxed text-zinc-400 line-clamp-4 group-hover:line-clamp-none transition-all">
+                        {r.chunk.text}
+                      </p>
+                      
+                      <div className="mt-3 flex items-center justify-between border-t border-white/5 pt-2">
+                        <span className="text-[9px] font-mono text-zinc-500">{r.chunk.id}</span>
+                      </div>
                     </div>
                   ))}
                 </div>
 
                 {data?.answers?.[mode] ? (
-                  <div className="mt-2 rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs dark:border-zinc-800 dark:bg-black">
-                    <div className="text-xs font-semibold">Answer</div>
-                    <div className="mt-1 whitespace-pre-wrap text-zinc-800 dark:text-zinc-200">
-                      {data.answers[mode]?.text}
+                  <div className="mt-2 flex flex-col gap-3 rounded-xl border border-blue-500/20 bg-blue-500/5 p-4 relative overflow-hidden group">
+                    <div className="absolute top-0 right-0 p-2 opacity-10 group-hover:opacity-20 transition-opacity">
+                      <Brain size={48} className="text-blue-500" />
                     </div>
+                    <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-blue-400">
+                      <CheckCircle2 size={12} />
+                      Synthesized Answer
+                    </div>
+                    <p className="text-xs leading-relaxed text-zinc-200 relative z-10">
+                      {data.answers[mode]?.text}
+                    </p>
                   </div>
                 ) : null}
               </div>
             ))}
           </section>
         ) : (
-          <section className="rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-sm text-zinc-600 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-400">
-            Run a query to see retrieval results and answers.
+          <section className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-white/5 p-20 text-center">
+            <div className="h-16 w-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-6 shadow-2xl">
+              <Search size={32} className="text-zinc-500 opacity-50" />
+            </div>
+            <h3 className="text-xl font-black text-white mb-2 tracking-tight">Ready to explore</h3>
+            <p className="max-w-xs text-sm font-medium text-zinc-500">
+              Enter a query or select an example above to see how different retrieval models perform.
+            </p>
           </section>
         )}
 
-        <footer className="pt-4 text-xs text-zinc-500 dark:text-zinc-500">
-          Tip: use keyword-heavy queries like <span className="font-mono">E0217</span> or{" "}
-          <span className="font-mono">/v1/payments/reconcile</span> to see BM25 influence in Hybrid.
+        <footer className="mt-8 pt-8 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-6">
+          <div className="flex items-center gap-4 text-[10px] font-bold uppercase tracking-[0.3em] text-zinc-600">
+            <span className="h-px w-8 bg-white/5" />
+            <span>RAG Retrieval Dashboard</span>
+            <span className="h-px w-8 bg-white/5" />
+          </div>
+          <div className="flex items-center gap-2 text-[11px] text-zinc-500 bg-white/5 px-4 py-2 rounded-full border border-white/5">
+            <Info size={14} className="text-blue-500/50" />
+            <span>Tip: Try keyword-heavy queries like <span className="font-mono text-zinc-300">E0217</span> to see BM25's impact.</span>
+          </div>
         </footer>
       </div>
     </div>
+
   );
 }
