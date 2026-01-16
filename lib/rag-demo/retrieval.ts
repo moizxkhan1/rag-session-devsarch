@@ -62,7 +62,9 @@ export async function llmRerank(opts: {
   const payload = await chatJson({
     model: opts.model,
     system:
-      "You are a reranker. Score each candidate passage for relevance to the query. " +
+      "You are a reranker. Score each candidate passage for relevance AND direct answerability for the query. " +
+      "Prefer passages that contain the specific facts requested (exact endpoint paths, exact config keys, exact error meanings). " +
+      "If a passage is only tangentially related or just points to another document, score it lower. " +
       "Return strict JSON: {\"scores\":[{\"id\":\"...\",\"score\":0.0}]}. " +
       "Score is 0..1 (1 = highly relevant). Do not include any extra keys.",
     user: JSON.stringify({ query: opts.query, candidates: compact }),

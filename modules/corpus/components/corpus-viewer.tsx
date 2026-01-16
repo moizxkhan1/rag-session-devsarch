@@ -5,7 +5,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
-import { ChevronRight, FileText, Hash, Link as LinkIcon } from "lucide-react";
+import { ChevronRight, FileText, Hash } from "lucide-react";
 import Link from "next/link";
 import "katex/dist/katex.min.css";
 

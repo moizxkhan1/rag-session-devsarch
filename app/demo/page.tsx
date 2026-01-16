@@ -6,16 +6,9 @@ import { Search, Zap, Brain, Clock, Layers, ArrowRight, Home, Info, CheckCircle2
 import type { ChunkingMode, EmbeddingMode, RagDemoResponse, RetrievalMode } from "@/lib/rag-demo/types";
 
 const exampleQueries = [
-  "What does E0217 mean and how do I fix it?",
-  "Where is the payment reconciliation endpoint?",
-  "Customers ask for the 'payments reconcile endpoint' - what's the exact path?",
-  "How much parental leave do non-primary caregivers get?",
-  "My SSO is broken and users are stuck in a login loop - what should I check?",
-  "What did we change about PHOENIX_RETRY_MAX after the incident?",
-  "What does RAG_HYBRID_RRF_K do?",
-  "Is PTO the same thing as vacation?",
-  "What is Mercury, and how is it different from Phoenix?",
-  "What is Phoenix? (Gateway vs mythical bird)",
+  "Customers ask for the payments reconcile endpoint - exact path?",
+  "/v1/payments/reconcile",
+  "AUTH_LOGIN_LOOP_GUARD",
 ];
 
 function hashToColorClass(id: string) {
