@@ -9,7 +9,11 @@
 !.yarn/plugins
 !.yarn/releases
 !.yarn/versions
-dev/
+dev/research.md
+dev/sessioncontent.md
+dev/presentation-notes.md
+dev/presentation-implementation-plan.md
+dev/presentation-study.md
 
 # testing
 /coverage
